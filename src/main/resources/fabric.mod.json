@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "drowning_darkness",
+  "version": "${version}",
+  "name": "Drowning Darkness",
+  "description": "A progressive underwater air-depletion vignette for Minecraft.",
+  "authors": ["LUMA"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.luma.drowningdarkness.DrowningDarknessClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
