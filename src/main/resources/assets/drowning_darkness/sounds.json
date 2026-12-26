@@ -1,0 +1,12 @@
+{
+  "sounds": {
+    "surfacing_custom": {
+      "sounds": [
+        {
+          "name": "drowning_darkness:surfacing_custom",
+          "stream": false
+        }
+      ]
+    }
+  }
+}

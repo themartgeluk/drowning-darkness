@@ -6,11 +6,18 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 
 public final class DrowningDarknessClient implements ClientModInitializer {
     private static final int WARNING_AIR = 180;
     private static final int FULL_DARKNESS_AIR = 0;
+    private static final Identifier CUSTOM_SURFACING_ID =
+            Identifier.of("drowning_darkness", "surfacing_custom");
+    private static SoundEvent customSurfacingSound;
 
     private static float darkness;
     private static boolean warningWasActive;
@@ -18,7 +25,12 @@ public final class DrowningDarknessClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> tick(client));
+        customSurfacingSound = Registry.register(
+                Registries.SOUND_EVENT,
+                CUSTOM_SURFACING_ID,
+                SoundEvent.of(CUSTOM_SURFACING_ID)
+        );
+        ClientTickEvents.END_CLIENT_TICK.register(DrowningDarknessClient::tick);
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> renderVignette(drawContext));
     }
 
@@ -42,11 +54,13 @@ public final class DrowningDarknessClient implements ClientModInitializer {
             darkness = Math.max(0.0F, darkness - 0.035F);
         }
 
-        // Play a short vanilla splash cue when surfacing after the warning began.
+        // Both cues are played once, and only after the warning has started during this dive.
         if (wasUnderwater && !underwater && warningWasActive) {
             player.playSound(SoundEvents.ENTITY_PLAYER_SPLASH, 0.8F, 0.78F);
+            player.playSound(customSurfacingSound, 1.0F, 1.0F);
         }
 
+        // Keep the warning latched for the remainder of this underwater dive.
         warningWasActive = warningActive || (warningWasActive && underwater);
         wasUnderwater = underwater;
     }
@@ -62,7 +76,6 @@ public final class DrowningDarknessClient implements ClientModInitializer {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
 
-        // Build a soft, layered edge vignette from translucent black bands.
         int bands = 12;
         float strength = 0.90F * darkness;
         int bandWidth = Math.max(1, width / 7);
