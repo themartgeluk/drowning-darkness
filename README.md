@@ -1,6 +1,8 @@
 # Drowning Darkness
 
-A client-side Fabric mod for Minecraft Java 1.21.11. The screen corners darken as the player's air supply runs low underwater, then fade after surfacing. A short vanilla bubble sound plays when surfacing after the warning has activated.
+A client-side Fabric mod for Minecraft Java 1.21.11. The screen develops a smooth, increasingly intense black vignette as the player's air supply runs low underwater. The darkest areas are the corners; the effect fades after surfacing.
+
+When the warning has activated during a dive, surfacing plays the vanilla player splash cue and the included custom OGG sound once. The custom audio is bundled inside the mod JAR.
 
 ## Build
 
