@@ -8,34 +8,21 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.random.Random;
 
 public final class DrowningDarknessClient implements ClientModInitializer {
     private static final int WARNING_AIR = 240;
-    private static final Identifier CUSTOM_SURFACING_ID =
-            Identifier.of("drowning_darkness", "surfacing_custom");
     private static final Identifier VIGNETTE_TEXTURE =
             Identifier.of("drowning_darkness", "textures/gui/drowning_vignette.png");
     private static final int TEXTURE_SIZE = 256;
 
-    private static SoundEvent customSurfacingSound;
     private static float darkness;
     private static boolean warningWasActive;
     private static boolean wasUnderwater;
 
     @Override
     public void onInitializeClient() {
-        customSurfacingSound = Registry.register(
-                Registries.SOUND_EVENT,
-                CUSTOM_SURFACING_ID,
-                SoundEvent.of(CUSTOM_SURFACING_ID)
-        );
         ClientTickEvents.END_CLIENT_TICK.register(DrowningDarknessClient::tick);
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> renderVignette(drawContext));
     }
@@ -54,30 +41,21 @@ public final class DrowningDarknessClient implements ClientModInitializer {
 
         if (warningActive) {
             float progress = 1.0F - (Math.max(0, player.getAir()) / (float) WARNING_AIR);
-            // Build intensity continuously; the corner mask itself stays clear everywhere except the corners.
             float targetDarkness = (float) Math.pow(clamp(progress), 0.62);
             darkness = Math.max(darkness, targetDarkness);
         } else if (!underwater || player.getAir() > WARNING_AIR) {
             darkness = Math.max(0.0F, darkness - 0.025F);
         }
 
+        // Play both cues only on the underwater -> surface transition, and only
+        // if the low-air warning actually started during this dive.
         if (wasUnderwater && !underwater && warningWasActive) {
-            client.getSoundManager().play(new PositionedSoundInstance(
-                    SoundEvents.ENTITY_PLAYER_SPLASH,
-                    SoundCategory.MASTER,
-                    1.6F,
-                    0.78F,
-                    Random.create(),
-                    player.getX(), player.getY(), player.getZ()
-            ));
-            client.getSoundManager().play(new PositionedSoundInstance(
-                    customSurfacingSound,
-                    SoundCategory.MASTER,
-                    3.5F,
-                    1.0F,
-                    Random.create(),
-                    player.getX(), player.getY(), player.getZ()
-            ));
+            client.getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.ENTITY_PLAYER_SPLASH, 0.78F, 1.0F)
+            );
+            client.getSoundManager().play(
+                    PositionedSoundInstance.master(DrowningDarkness.CUSTOM_SURFACING_SOUND, 1.0F, 1.0F)
+            );
         }
 
         warningWasActive = warningActive || (warningWasActive && underwater);
@@ -95,7 +73,6 @@ public final class DrowningDarknessClient implements ClientModInitializer {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
 
-        // Smooth black gradient concentrated in the four corners, leaving the center and side midpoints clear.
         float strength = (float) Math.pow(darkness, 0.68);
         int alpha = Math.min(255, Math.round(255.0F * strength));
         int tint = (alpha << 24) | 0x00FFFFFF;
