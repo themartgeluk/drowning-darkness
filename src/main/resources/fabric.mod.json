@@ -7,6 +7,9 @@
   "authors": ["LUMA"],
   "environment": "client",
   "entrypoints": {
+    "main": [
+      "dev.luma.drowningdarkness.DrowningDarkness"
+    ],
     "client": [
       "dev.luma.drowningdarkness.DrowningDarknessClient"
     ]
