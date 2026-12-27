@@ -1,18 +1,20 @@
 package dev.luma.drowningdarkness;
 
-import com.mojang.blaze3d.pipeline.RenderPipelines;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.random.Random;
 
 public final class DrowningDarknessClient implements ClientModInitializer {
     private static final int WARNING_AIR = 240;
@@ -52,26 +54,34 @@ public final class DrowningDarknessClient implements ClientModInitializer {
 
         if (warningActive) {
             float progress = 1.0F - (Math.max(0, player.getAir()) / (float) WARNING_AIR);
-            // The effect ramps up faster, becoming severe well before the final seconds.
-            float targetDarkness = (float) Math.pow(clamp(progress), 0.72);
+            // Stronger curve: darkness becomes noticeable quickly and reaches full black at zero air.
+            float targetDarkness = (float) Math.pow(clamp(progress), 0.62);
             darkness = Math.max(darkness, targetDarkness);
         } else if (!underwater || player.getAir() > WARNING_AIR) {
-            // Fade away smoothly after surfacing instead of disappearing abruptly.
             darkness = Math.max(0.0F, darkness - 0.025F);
         }
 
-        // Play directly through the client sound manager. Entity.playSound excludes
-        // the local player as the sound source, which can make a client-only cue inaudible.
+        // Use a player-positioned sound instance through the client sound manager.
+        // This avoids relying on the local player's entity sound packet handling.
         if (wasUnderwater && !underwater && warningWasActive) {
-            client.getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.ENTITY_PLAYER_SPLASH, 0.78F, 0.8F)
-            );
-            client.getSoundManager().play(
-                    PositionedSoundInstance.master(customSurfacingSound, 1.0F, 1.0F)
-            );
+            client.getSoundManager().play(new PositionedSoundInstance(
+                    SoundEvents.ENTITY_PLAYER_SPLASH,
+                    SoundCategory.MASTER,
+                    0.8F,
+                    0.78F,
+                    Random.create(),
+                    player.getX(), player.getY(), player.getZ()
+            ));
+            client.getSoundManager().play(new PositionedSoundInstance(
+                    customSurfacingSound,
+                    SoundCategory.MASTER,
+                    1.0F,
+                    1.0F,
+                    Random.create(),
+                    player.getX(), player.getY(), player.getZ()
+            ));
         }
 
-        // Keep the warning latched for the remainder of this underwater dive.
         warningWasActive = warningActive || (warningWasActive && underwater);
         wasUnderwater = underwater;
     }
@@ -87,9 +97,9 @@ public final class DrowningDarknessClient implements ClientModInitializer {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
 
-        // A smooth black radial texture replaces the old rectangular edge bands.
-        // At maximum intensity the corners reach fully opaque black.
-        float strength = (float) Math.pow(darkness, 0.78);
+        // The texture has a transparent center and deep-black corners.
+        // Full opacity at low air gives the corners a genuinely black finish.
+        float strength = (float) Math.pow(darkness, 0.68);
         int alpha = Math.min(255, Math.round(255.0F * strength));
         int tint = (alpha << 24) | 0x00FFFFFF;
 
