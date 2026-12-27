@@ -22,7 +22,7 @@ public final class DrowningDarknessClient implements ClientModInitializer {
             Identifier.of("drowning_darkness", "surfacing_custom");
     private static final Identifier VIGNETTE_TEXTURE =
             Identifier.of("drowning_darkness", "textures/gui/drowning_vignette.png");
-    private static final int TEXTURE_SIZE = 128;
+    private static final int TEXTURE_SIZE = 256;
 
     private static SoundEvent customSurfacingSound;
     private static float darkness;
@@ -54,20 +54,18 @@ public final class DrowningDarknessClient implements ClientModInitializer {
 
         if (warningActive) {
             float progress = 1.0F - (Math.max(0, player.getAir()) / (float) WARNING_AIR);
-            // Stronger curve: darkness becomes noticeable quickly and reaches full black at zero air.
+            // Build intensity continuously; the corner mask itself stays clear everywhere except the corners.
             float targetDarkness = (float) Math.pow(clamp(progress), 0.62);
             darkness = Math.max(darkness, targetDarkness);
         } else if (!underwater || player.getAir() > WARNING_AIR) {
             darkness = Math.max(0.0F, darkness - 0.025F);
         }
 
-        // Use a player-positioned sound instance through the client sound manager.
-        // This avoids relying on the local player's entity sound packet handling.
         if (wasUnderwater && !underwater && warningWasActive) {
             client.getSoundManager().play(new PositionedSoundInstance(
                     SoundEvents.ENTITY_PLAYER_SPLASH,
                     SoundCategory.MASTER,
-                    0.8F,
+                    1.6F,
                     0.78F,
                     Random.create(),
                     player.getX(), player.getY(), player.getZ()
@@ -75,7 +73,7 @@ public final class DrowningDarknessClient implements ClientModInitializer {
             client.getSoundManager().play(new PositionedSoundInstance(
                     customSurfacingSound,
                     SoundCategory.MASTER,
-                    1.0F,
+                    3.5F,
                     1.0F,
                     Random.create(),
                     player.getX(), player.getY(), player.getZ()
@@ -97,8 +95,7 @@ public final class DrowningDarknessClient implements ClientModInitializer {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
 
-        // The texture has a transparent center and deep-black corners.
-        // Full opacity at low air gives the corners a genuinely black finish.
+        // Smooth black gradient concentrated in the four corners, leaving the center and side midpoints clear.
         float strength = (float) Math.pow(darkness, 0.68);
         int alpha = Math.min(255, Math.round(255.0F * strength));
         int tint = (alpha << 24) | 0x00FFFFFF;
