@@ -9,6 +9,8 @@ import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.util.Identifier;
 
 public final class DrowningDarknessClient implements ClientModInitializer {
@@ -51,10 +53,24 @@ public final class DrowningDarknessClient implements ClientModInitializer {
         // if the low-air warning actually started during this dive.
         if (wasUnderwater && !underwater && warningWasActive) {
             client.getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.ENTITY_PLAYER_SPLASH, 0.78F, 1.0F)
+                    new PositionedSoundInstance(
+                            SoundEvents.ENTITY_PLAYER_SPLASH,
+                            SoundCategory.MASTER,
+                            1.0F,
+                            1.0F,
+                            Random.create(),
+                            player.getX(), player.getY(), player.getZ()
+                    )
             );
             client.getSoundManager().play(
-                    PositionedSoundInstance.master(DrowningDarkness.CUSTOM_SURFACING_SOUND, 1.0F, 1.0F)
+                    new PositionedSoundInstance(
+                            DrowningDarkness.CUSTOM_SURFACING_SOUND,
+                            SoundCategory.MASTER,
+                            1.0F,
+                            1.0F,
+                            Random.create(),
+                            player.getX(), player.getY(), player.getZ()
+                    )
             );
         }
 
